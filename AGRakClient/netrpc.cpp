@@ -11,7 +11,7 @@ void InitGame(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsInitGame((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsInitGame((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	PLAYERID MyPlayerID;
 	bool bLanMode, bStuntBonus;
@@ -89,7 +89,7 @@ void ConnectionRejected(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 	BYTE byteRejectReason;
 
 	bsData.Read(byteRejectReason);
@@ -119,7 +119,7 @@ void ClientMessage(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 	DWORD dwStrLen, dwColor;
 	char szMsg[257];
 	memset(szMsg, 0, 257);
@@ -134,12 +134,13 @@ void ClientMessage(RPCParameters* rpcParams)
 	char szNonColorEmbeddedMsg[257];
 	int iNonColorEmbeddedMsgLen = 0;
 
-	for (size_t pos = 0; pos < strlen(szMsg) && szMsg[pos] != '\0'; pos++)
+	const size_t msgLen = strlen(szMsg);
+	for (size_t pos = 0; pos < msgLen; pos++)
 	{
 		if (!((*(unsigned char*)(&szMsg[pos]) - 32) >= 0 && (*(unsigned char*)(&szMsg[pos]) - 32) < 224))
 			continue;
 
-		if (pos + 7 < strlen(szMsg))
+		if (pos + 7 < msgLen)
 		{
 			if (szMsg[pos] == '{' && szMsg[pos + 7] == '}')
 			{
@@ -162,6 +163,7 @@ void ClientMessage(RPCParameters* rpcParams)
 		Log("[%s] Set Player ID: %i", client.nickName, client.playerid);
 		sampSpawn();
 		client.logined = true;
+		client.spawned = true;
 	}
 }
 
@@ -170,7 +172,7 @@ void RequestClass(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	BYTE byteRequestOutcome = 0;
 
@@ -188,7 +190,7 @@ void ScrDialogBox(RPCParameters* rpcParams)
 
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	bsData.Read(client.dialogid);
 	bsData.Read(sampDialog.bDialogStyle);
@@ -218,8 +220,8 @@ void ScrDialogBox(RPCParameters* rpcParams)
 	}
 	else if (client.dialogid == 3)
 	{
-		Log("[%s] Your password doesn't correct.", client.nickName);
-		sampDisconnect();
+		Log("[%s] Your password is incorrect.", client.nickName);
+		stopClient();
 	}
 	
 	client.dialogid = 0;
@@ -230,7 +232,7 @@ void ScrSetPlayerPos(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	bsData.Read(client.normalModePos[0]);
 	bsData.Read(client.normalModePos[1]);
@@ -242,7 +244,7 @@ void ScrSetPlayerFacingAngle(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 	bsData.Read(client.normalModeRot);
 }
 
@@ -251,7 +253,7 @@ void ScrSetSpawnInfo(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	bsData.Read((PCHAR)&client.SpawnInfo, sizeof(PLAYER_SPAWN_INFO));
 
@@ -265,7 +267,7 @@ void ScrSetPlayerHealth(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	bsData.Read(client.playerHealth);
 }
@@ -275,7 +277,7 @@ void ScrSetPlayerArmour(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	bsData.Read(client.playerArmour);
 }
@@ -285,7 +287,7 @@ void ScrTogglePlayerSpectating(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	BOOL bToggle;
 	bsData.Read(bToggle);
@@ -304,7 +306,7 @@ void ScrSetDrunkLevel(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	bsData.Read(client.drunkLevel);
 }
@@ -314,7 +316,7 @@ void ScrHaveSomeMoney(RPCParameters* rpcParams)
 	PCHAR Data = reinterpret_cast<PCHAR>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
 
-	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength / 8) + 1, false);
+	RakNet::BitStream bsData((unsigned char*)Data, (iBitLength + 7) / 8, false);
 
 	int iGivenMoney;
 	bsData.Read(iGivenMoney);

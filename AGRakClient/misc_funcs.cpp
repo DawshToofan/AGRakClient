@@ -86,7 +86,8 @@ void sendServerCommand(const char* szCommand)
 void sendChat(char* szMessage)
 {
 	RakNet::BitStream bsSend;
-	BYTE byteTextLen = static_cast<BYTE>(strlen(szMessage));
+	const size_t len = strlen(szMessage);
+	BYTE byteTextLen = static_cast<BYTE>(len > 255 ? 255 : len);
 	bsSend.Write(byteTextLen);
 	bsSend.Write(szMessage, byteTextLen);
 	client.rakClient->RPC(RPC_Chat, &bsSend, HIGH_PRIORITY, RELIABLE, 0, FALSE, UNASSIGNED_NETWORK_ID, NULL);

@@ -23,16 +23,33 @@ int LoadSettings()
 		}
 
 		TiXmlElement* settingsElement = xmlSettings.FirstChildElement("settings");
-		int consoleMode = 0;
-		settingsElement->QueryIntAttribute("consoleMode", (int*)&consoleMode);
-		if (consoleMode) settings.isConsole = true;
+		if (settingsElement)
+		{
+			int consoleMode = 0;
+			settingsElement->QueryIntAttribute("consoleMode", &consoleMode);
+			if (consoleMode) settings.isConsole = true;
+		}
+
+		// optional: <server address="..." port="7777" />
+		TiXmlElement* serverElement = xmlSettings.FirstChildElement("server");
+		if (serverElement)
+		{
+			const char* addr = serverElement->Attribute("address");
+			if (addr) strncpy_s(settings.server.szAddr, addr, _TRUNCATE);
+			serverElement->QueryIntAttribute("port", &settings.server.iPort);
+		}
 
 		TiXmlElement* userElement = xmlSettings.FirstChildElement("user");
 		if (userElement)
 		{
-			settings.bHaveUser = true;
-			strcpy(settings.userName, (char*)userElement->Attribute("username"));
-			strcpy(settings.userPassword, (char*)userElement->Attribute("password"));
+			const char* name = userElement->Attribute("username");
+			const char* pass = userElement->Attribute("password");
+			if (name && *name && pass)
+			{
+				settings.bHaveUser = true;
+				strncpy_s(settings.userName, name, _TRUNCATE);
+				strncpy_s(settings.userPassword, pass, _TRUNCATE);
+			}
 		}
 
 		xmlSettings.Clear();
