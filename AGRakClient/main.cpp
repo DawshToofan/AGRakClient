@@ -135,7 +135,7 @@ void Log(const char* fmt, ...)
 
 	va_list args;
 	va_start(args, fmt);
-	vsprintf_s(buffer, 512, fmt, args);
+	vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, fmt, args);
 	va_end(args);
 
 	if (settings.haveParentProcess) std::cout << buffer << std::endl;
@@ -154,18 +154,21 @@ void Log(const char* fmt, ...)
 
 		fprintf(flLog, "[%02d:%02d:%02d.%03d] ", time.wHour, time.wMinute, time.wSecond, time.wMilliseconds);
 
-		fprintf(flLog, buffer);
+		fputs(buffer, flLog);
 
-		if (settings.isConsole) printf(buffer);
+		if (settings.isConsole) fputs(buffer, stdout);
 		else
 		{
 			LPTSTR tbuf = new TCHAR[512];
-			wsprintf(tbuf, buffer);
+			strncpy_s(tbuf, 512, buffer, _TRUNCATE);
 
-			int lbCount = SendMessage(loghwnd, LB_GETCOUNT, 0, 0);
+			// keep the list bounded so long sessions don't grow forever
+			if (SendMessage(loghwnd, LB_GETCOUNT, 0, 0) >= 1000)
+				SendMessage(loghwnd, LB_DELETESTRING, 0, 0);
+
 			WPARAM idx = SendMessage(loghwnd, LB_ADDSTRING, 0, (LPARAM)tbuf);
 
-			SendMessage(loghwnd, LB_SETCURSEL, lbCount - 1, 0);
+			SendMessage(loghwnd, LB_SETCURSEL, idx, 0);
 			SendMessage(loghwnd, LB_SETTOPINDEX, idx, 0);
 		}
 		fprintf(flLog, "\n");

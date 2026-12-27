@@ -109,7 +109,7 @@ LRESULT CALLBACK MainWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 	{
 		LPDRAWITEMSTRUCT lpDrawItem = (LPDRAWITEMSTRUCT)lParam;
 		// Is this draw request for our control?
-		if (lpDrawItem->CtlID == IDC_LSTCUSTOM)
+		if (lpDrawItem->CtlID == IDC_LSTCUSTOM && lpDrawItem->itemID != (UINT)-1)
 		{
 			// Get the text pointer
 			LPTSTR lpText = (LPTSTR)lpDrawItem->itemData;
@@ -158,7 +158,7 @@ LRESULT CALLBACK MainWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 		// Is this delete request for our control?
 		if (lpDeleteItem->CtlID == IDC_LSTCUSTOM)
 		{
-			delete (LPTSTR)lpDeleteItem->itemData;
+			delete[] (LPTSTR)lpDeleteItem->itemData;
 			return TRUE;
 		}
 	}
@@ -288,7 +288,7 @@ BOOL CalcWindowTextSize(HWND hWnd, LPRECT rcFit) // by Napalm
 					DT_LEFT | DT_WORDBREAK | DT_CALCRECT);
 				bResult = TRUE;
 			}
-			delete lpWindowText;
+			delete[] lpWindowText;
 		}
 		ReleaseDC(hWnd, hdcWindow);
 	}

@@ -76,6 +76,8 @@ void resetPools()
 	
 	client.sleepTime = GetTickCount64() + (10 * 1000);
 	client.areWeConnected = false;
+	client.gameInited = false;
+	client.isSpectating = false;
 	client.callSampRequestClass = false;
 	client.spawned = false;
 	client.playerHealth = 100.0f;
@@ -85,6 +87,16 @@ void resetPools()
 	client.drunkLevel = 0;
 	sampDisconnect();
 	Log("[%s] Reconnecting in %d seconds.", client.nickName, 10);
+}
+
+// fatal errors: disconnect and do not retry
+void stopClient()
+{
+	client.areWeConnected = false;
+	client.gameInited = false;
+	client.spawned = false;
+	client.sleepTime = ~0ULL;
+	sampDisconnect();
 }
 
 void UpdatePlayerScoresAndPings(int iWait, int iMS)
@@ -119,7 +131,10 @@ void UpdateNetwork()
 			if (pkt->length > sizeof(unsigned char) + sizeof(unsigned int))
 				packetIdentifier = (unsigned char)pkt->data[sizeof(unsigned char) + sizeof(unsigned int)];
 			else
-				return;
+			{
+				client.rakClient->DeallocatePacket(pkt);
+				continue;
+			}
 		}
 		else
 			packetIdentifier = (unsigned char)pkt->data[0];
@@ -132,7 +147,7 @@ void UpdateNetwork()
 			break;
 		case ID_CONNECTION_BANNED:
 			Log("{SYSTEM} [%s] You are banned.", client.nickName);
-			resetPools();
+			stopClient();
 			break;
 		case ID_CONNECTION_ATTEMPT_FAILED:
 			Log("{SYSTEM} [%s] Connection attempt failed.", client.nickName);
@@ -144,7 +159,7 @@ void UpdateNetwork()
 			break;
 		case ID_INVALID_PASSWORD:
 			Log("{SYSTEM} [%s] Invalid server password.", client.nickName);
-			resetPools();
+			stopClient();
 			break;
 		case ID_CONNECTION_LOST:
 			Log("{SYSTEM} [%s] The connection was lost.", client.nickName);
@@ -170,5 +185,6 @@ void UpdateNetwork()
 		client.rakClient->DeallocatePacket(pkt);
 	}
 
-	UpdatePlayerScoresAndPings(1, 3000);
+	if (client.areWeConnected && client.gameInited)
+		UpdatePlayerScoresAndPings(1, 3000);
 }

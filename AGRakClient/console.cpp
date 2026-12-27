@@ -17,7 +17,12 @@ DWORD WINAPI inputThread(PVOID p)
 
 		SetConsoleMode(hStdInput, ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT);
 		FlushConsoleInputBuffer(hStdInput);
-		ReadConsole(hStdInput, szInputBuffer, 512, &dwRead, NULL);
+		if (!ReadConsole(hStdInput, szInputBuffer, sizeof(szInputBuffer) - 1, &dwRead, NULL))
+		{
+			Sleep(100);
+			continue;
+		}
+		szInputBuffer[strcspn(szInputBuffer, "\r\n")] = '\0';
 
 		RunCommand(szInputBuffer);
 
